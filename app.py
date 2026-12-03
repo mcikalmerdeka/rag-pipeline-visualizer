@@ -1,96 +1,176 @@
-"""RAG Embedding Visualizer - Main Application
+"""RAG Pipeline Visualizer — single Streamlit entry point."""
 
-A Streamlit application to visualize the complete RAG pipeline:
-Indexing & Retrieval, Augmentation, and Generation.
-"""
+from __future__ import annotations
 
 import streamlit as st
-from src.config.logging_config import setup_logger
-from src.core import initialize_session_state
-from src.ui import CUSTOM_CSS
-from src.ui.components import (
-    render_sidebar,
-    render_input_section,
-    render_query_section,
-    render_stats_section,
-    render_visualization_section,
-    render_chunk_explorer,
-    render_augmentation_section,
-    render_generation_section,
-    render_rag_explanation
-)
+from dotenv import load_dotenv
 
-# Setup application logger - this initializes handlers at startup
-logger = setup_logger("rag_visualizer")
+from ragviz import session, ui
+from ragviz.config import load_sample_texts
+from ragviz.logging_config import setup_logger
+from ragviz.models import EMBEDDING_MODELS
+from ragviz.store import VectorStore
+from ragviz.views import about, augment, chat, generate, index
 
+load_dotenv()
+setup_logger()
 
-# Page config
 st.set_page_config(
     page_title="RAG Pipeline Visualizer",
-    page_icon="🔍",
+    page_icon=":material/query_stats:",
     layout="wide",
-    initial_sidebar_state="expanded"
 )
 
-# Apply custom CSS
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
-
-# Initialize session state
-initialize_session_state()
+session.init_session_state()
+if st.session_state[session.STORE] is None:
+    st.session_state[session.STORE] = VectorStore()
 
 
-def main():
-    """Main application entry point"""
-    # Header
-    st.markdown(
-        '<h1 class="main-header">🔍 RAG Pipeline Visualizer</h1>', 
-        unsafe_allow_html=True
+@st.dialog("Reset session")
+def confirm_reset() -> None:
+    """Confirm the full session reset."""
+    st.warning(
+        "This clears the index, retrieval results, prompts, answers, and chat "
+        "history for this session."
     )
-    st.markdown(
-        '<p class="sub-header">Visualize the complete RAG pipeline: Indexing & Retrieval → Augmentation → Generation</p>', 
-        unsafe_allow_html=True
-    )
-    
-    # RAG Explanation Section
-    render_rag_explanation()
-    
-    # Sidebar configuration
-    model_name, chunk_size, overlap, reduction_method, collection_name = render_sidebar()
-    
-    st.divider()
-    
-    # ========== SECTION 1: INDEXING & RETRIEVAL ==========
-    st.header("🔎 1. Indexing & Retrieval")
-    st.markdown("**Indexing:** Chunk text → embed → store in vector DB. **Retrieval:** Embed query → search for similar chunks.")
-    
-    # Main content area
-    col1, col2 = st.columns([1, 1])
-    
-    with col1:
-        render_input_section(model_name, chunk_size, overlap, collection_name)
-    
-    with col2:
-        render_query_section(model_name)
-    
-    # Visualization section (only if embeddings are generated)
-    if st.session_state.embeddings_generated:
-        st.divider()
-        render_stats_section(reduction_method)
-        st.divider()
-        render_visualization_section(reduction_method, model_name)
-        st.divider()
-        render_chunk_explorer()
-    
-    st.divider()
-    
-    # ========== SECTION 2: AUGMENTATION ==========
-    render_augmentation_section()
-    
-    st.divider()
-    
-    # ========== SECTION 3: GENERATION ==========
-    render_generation_section()
+    left, right = st.columns(2)
+    if left.button("Reset everything", type="primary", width="stretch"):
+        session.clear_session()
+        st.rerun()
+    if right.button("Cancel", width="stretch"):
+        st.rerun()
 
 
-if __name__ == "__main__":
-    main()
+def load_sample(label: str, text: str) -> None:
+    """Load a sample into the source editor before the next render."""
+    sample_name = f"{label.replace(' ', '_')}.txt"
+    st.session_state[session.SOURCE_TEXT] = text
+    st.session_state[session.SOURCE_NAME] = sample_name
+    st.session_state[session.SOURCE_MANUAL_NAME] = sample_name
+    session.reset_index()
+
+
+def render_sidebar() -> None:
+    """Render global setup controls."""
+    with st.sidebar:
+        st.header("Configuration")
+
+        st.selectbox(
+            "Embedding model",
+            options=list(EMBEDDING_MODELS),
+            format_func=lambda key: EMBEDDING_MODELS[key].label,
+            key=session.EMBEDDING_CHOICE,
+            on_change=session.reset_index,
+            help="Local MiniLM is free and offline; OpenAI 3-large needs a key.",
+        )
+        st.slider(
+            "Chunk size (characters)",
+            min_value=200,
+            max_value=2000,
+            step=100,
+            key=session.CHUNK_SIZE,
+            help="Characters per chunk before overlap.",
+        )
+        st.slider(
+            "Chunk overlap (characters)",
+            min_value=0,
+            max_value=400,
+            step=20,
+            key=session.CHUNK_OVERLAP,
+        )
+        st.selectbox(
+            "Reduction method",
+            ["PCA", "UMAP"],
+            key=session.REDUCTION_METHOD,
+            help="How embeddings are projected into 2D or 3D.",
+        )
+
+        st.divider()
+        st.subheader("Retrieval")
+        st.segmented_control(
+            "Mode",
+            ["Dense", "Hybrid"],
+            key=session.RETRIEVAL_MODE,
+            required=True,
+        )
+        st.toggle(
+            "Rerank results",
+            key=session.RERANK_ENABLED,
+            help="Use the FlashRank cross-encoder on the top candidates.",
+        )
+        st.caption(
+            "Hybrid combines semantic and keyword search; reranking reorders "
+            "the top candidates."
+        )
+
+        st.divider()
+        st.subheader("Sample texts")
+        samples = load_sample_texts()
+        if samples:
+            if st.session_state.get(session.SAMPLE_CHOICE) not in samples:
+                st.session_state[session.SAMPLE_CHOICE] = next(iter(samples))
+            choice = st.selectbox(
+                "Sample",
+                list(samples),
+                key=session.SAMPLE_CHOICE,
+            )
+            st.button(
+                "Load sample",
+                icon=":material/download:",
+                width="stretch",
+                on_click=load_sample,
+                args=(choice, samples[choice]),
+            )
+        else:
+            st.caption("No sample texts found in `data/`.")
+
+        st.divider()
+        if st.button(
+            "Reset session",
+            icon=":material/restart_alt:",
+            type="tertiary",
+            width="stretch",
+        ):
+            confirm_reset()
+
+        with st.expander("About", icon=":material/info:"):
+            about.render()
+
+
+render_sidebar()
+
+st.title("RAG Pipeline Visualizer")
+st.caption(
+    "Trace indexing, retrieval, augmentation, generation, and cited chat in one place."
+)
+
+embedding_key = st.session_state[session.EMBEDDING_CHOICE]
+ui.render_header_badges(
+    st.session_state.get(session.INDEX_STATE),
+    st.session_state.get(session.RETRIEVAL),
+    EMBEDDING_MODELS[embedding_key].label,
+    st.session_state[session.EFFORT],
+    (len(st.session_state.get(session.MESSAGES, [])) + 1) // 2,
+)
+
+stage = st.segmented_control(
+    "Pipeline stage",
+    session.STAGES,
+    key=session.STAGE,
+    required=True,
+    label_visibility="collapsed",
+)
+stage = stage or session.STAGES[0]
+
+if stage == session.STAGES[0]:
+    index.render(embedding_key)
+elif stage == session.STAGES[1]:
+    augment.render()
+elif stage == session.STAGES[2]:
+    generate.render()
+elif stage == session.STAGES[3]:
+    chat.render(embedding_key)
+
+st.caption(
+    "Session-only index · GPT-6 Luna · Dense + BM25 + RRF · FlashRank reranking"
+)

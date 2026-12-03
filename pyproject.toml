@@ -1,26 +1,44 @@
 [project]
 name = "rag-pipeline-visualizer"
-version = "1.0.0"
-description = "Interactive RAG Embedding Visualizer - Visualize text embeddings and understand how RAG systems work"
+version = "2.0.0"
+description = "Four-mode RAG pipeline visualizer with hybrid retrieval, reranking, GPT-6 Luna, and cited chat"
 readme = "README.md"
 requires-python = ">=3.14"
 license = {text = "MIT"}
 dependencies = [
     "chromadb>=1.5.9",
-    "langchain-community>=0.4.2",
+    "flashrank>=0.2.10",
     "langchain-core>=1.8.5",
     "langchain-openai>=1.8.5",
     "langchain-text-splitters>=1.2.0",
     "networkx>=3.7",
     "numpy>=2.5.5",
-    "openai>=3.63.0",
     "pillow>=13.0.0",
     "plotly>=7.2.0",
     "pymupdf>=2.2",
     "python-docx>=1.2.0",
     "python-dotenv>=1.2.4",
+    "rank-bm25>=0.2.2",
     "scikit-learn>=1.9.1",
     "sentence-transformers>=6.3.0",
     "streamlit>=1.68.0",
     "umap-learn>=0.6.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["reference_revamp_2", ".agents"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
