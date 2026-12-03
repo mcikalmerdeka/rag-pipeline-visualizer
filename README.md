@@ -1,402 +1,177 @@
-# 🔍 RAG Pipeline Visualizer
+# RAG Pipeline Visualizer
 
-An interactive tool to visualize the complete **naive RAG process** from start to finish. This project breaks down the entire RAG (Retrieval-Augmented Generation) pipeline into three transparent sections: **Indexing & Retrieval → Augmentation → Generation**. Built with Streamlit, ChromaDB, Sentence Transformers, and OpenAI.
+An interactive Streamlit app for learning and inspecting the complete RAG pipeline. It exposes four connected modes: **Index & retrieve**, **Augment**, **Generate**, and **Chat**.
 
-🚀 **Try it live here: [Streamlit Cloud](https://rag-pipeline-visualizer-3qng3jzjaatt7fyccnshzy.streamlit.app/)**
+🚀 **Live demo:** [Streamlit Cloud](https://rag-pipeline-visualizer-3qng3jzjaatt7fyccnshzy.streamlit.app/)
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/mcikalmerdeka/rag-pipeline-visualizer/main/assets/Clearest%20RAG%20Diagram.jpg" alt="RAG Pipeline Diagram" width="500"/>
-</div>
+## Features
 
-## 🌟 Features
+- **Four inspectable modes** — index/retrieve, prompt construction, generation, and cited chat.
+- **Dense + hybrid retrieval** — Chroma similarity search plus BM25 keyword search, fused with Reciprocal Rank Fusion.
+- **Optional reranking** — FlashRank ONNX cross-encoder (`ms-marco-TinyBERT-L-2-v2`); no torch, no extra service.
+- **Rank comparison** — see dense rank, keyword rank, RRF score, and rerank score for every retrieved chunk.
+- **Three embedding views** — 3D map, semantic network, and 2D connections, with retrieved chunks and the query projected into the same space.
+- **GPT-6 Luna generation** — reasoning effort None / Low / Medium / High; no sampling temperature.
+- **Cited chat** — follow-up questions are rewritten into standalone queries, then answered with the same retrieval and sources.
+- **Local or cloud embeddings** — `all-MiniLM-L6-v2` by default, or OpenAI `text-embedding-3-large`.
+- **Native theming** — Cobalt & Parchment light and dark themes, no custom CSS.
+- **Streamlit Cloud ready** — session-only Chroma, secrets fallback, and a lightweight ONNX reranker.
 
-### 🔎 Section 1: Indexing & Retrieval
+## Quick start
 
-- **Text Processing**: Upload files or paste content directly
-- **Smart Chunking**: Configurable chunk size and overlap
-- **Embedding Models**: Choose **all-MiniLM-L6-v2** (fast, local) or **OpenAI text-embedding-3-small** (cloud)
-- **ChromaDB Integration**: Real vector database storage
-- **Enhanced Visualizations**: 🌟 **NEW!** Three visualization modes:
-  - **3D Scatter Plot**: Interactive 3D embedding space
-  - **2D Network Graph**: Semantic relationship networks
-  - **2D Scatter with Connections**: Combined spatial and relational view
-- **Semantic Search**: Query and see similar chunks highlighted
-- **Relationship Discovery**: Find and visualize semantic neighbors
-
-### 🔧 Section 2: Augmentation
-
-- **System Prompt Management**: View and customize prompts
-- **Context Display**: See retrieved chunks formatted for LLM
-- **Prompt Preview**: View complete augmented message
-- **Token Estimation**: Calculate costs before generation
-- **LangSmith-style UI**: Professional observability interface
-
-### ✨ Section 3: Generation
-
-- **OpenAI Integration**: GPT-4o-mini response generation
-- **Token Usage**: Detailed breakdown of prompt/completion tokens
-- **Cost Tracking**: Real-time cost estimation
-- **API Inspection**: Full request/response visibility
-- **Regenerate**: Easy response regeneration
-
-## 🚀 Quick Start
-
-### 1. Clone the Repository
+### 1. Install
 
 ```bash
 git clone https://github.com/mcikalmerdeka/rag-pipeline-visualizer.git
 cd rag-pipeline-visualizer
-```
-
-### 2. Install Dependencies
-
-**Option A – pip**
-
-```bash
-pip install -r requirements.txt
-```
-
-**Option B – uv**
-
-```bash
 uv sync
 ```
 
-Or install from `requirements.txt` explicitly:
+Python 3.14 is required.
 
-```bash
-uv add -r requirements.txt
-```
-
-### 3. Configure OpenAI API Key
+### 2. Configure credentials
 
 Create a `.env` file in the project root:
 
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_API_KEY=sk-proj-...
+# Optional: default embedding model
+# RAGVIZ_EMBEDDING=openai:text-embedding-3-large
 ```
 
-Get your API key from [OpenAI Platform](https://platform.openai.com/api-keys).
+Get a key from [OpenAI Platform](https://platform.openai.com/api-keys).
 
-### 4. Run the App
+### 3. Run
 
 ```bash
-streamlit run app.py
+uv run streamlit run app.py
 ```
 
-The app opens at `http://localhost:8501`
+Open `http://localhost:8501`.
 
-> **Note**: First run may download the embedding model (~80MB for all-MiniLM-L6-v2). Using OpenAI embeddings skips local download but requires an API key.
+## Models and retrieval
 
-### 5. Try It Out
+### Language model
 
-1. In **Indexing & Retrieval**: Click "Load Sample" in sidebar → Choose "AI & Machine Learning"
-2. Click "Generate Embeddings" (wait ~10 seconds for local model, or use OpenAI for cloud embeddings)
-3. **Explore Visualizations**: Try different visualization modes to see semantic relationships
-4. Enter query: "What is deep learning?"
-5. Click "Search Similar Chunks"
-6. **See Retrieved Chunks**: Notice how they're highlighted in the visualization
-7. Scroll to **Augmentation** section → Review prompt
-8. Click "Proceed to Generation"
-9. Scroll to **Generation** section → Click "Generate Response"
+| Model | Provider | Model ID | Effort levels | Default |
+|---|---|---|---|---|
+| GPT-6 Luna | OpenAI | `gpt-6-luna` | None, Low, Medium, High | Low |
 
-## 📖 Complete RAG Workflow
+The app sends `reasoning_effort` and does not send `temperature`. Higher effort levels are slower and cost more.
 
-```
-┌─────────────────────────┐
-│ 1. INDEXING & RETRIEVAL │
-│  • Chunk text           │
-│  • Generate embeddings  │
-│  • Store in ChromaDB    │
-│  • Query → embed →      │
-│    similarity search    │
-└────────────┬────────────┘
-         ↓
-┌─────────────────┐
-│ 2. AUGMENTATION │
-│  • System       │
-│    prompt       │
-│  • Retrieved    │
-│    context      │
-│  • User query   │
-└────────┬────────┘
-         ↓
-┌─────────────────┐
-│ 3. GENERATION   │
-│  • Call OpenAI  │
-│  • Get response │
-│  • Track tokens │
-│  • View cost    │
-└─────────────────┘
-```
+### Embeddings
 
-## 🎯 Use Cases
+| Key | Label | Provider | Model | Dimensions |
+|---|---|---|---|---|
+| `local:all-MiniLM-L6-v2` | MiniLM-L6 (local, fast) | local | `all-MiniLM-L6-v2` | 384 |
+| `openai:text-embedding-3-large` | OpenAI 3-large (cloud) | OpenAI | `text-embedding-3-large` | 3072 |
 
-- **Learning RAG**: Understand the complete pipeline visually
-- **Prompt Engineering**: See exact prompts sent to LLM
-- **Cost Analysis**: Track token usage and costs
-- **Model Comparison**: Compare embedding models
-- **Document Analysis**: Explore semantic relationships
-- **Education**: Teach vector databases and RAG systems
-- **Debugging**: Inspect full API calls and responses
+Local MiniLM is the default and works without an API key. Set `RAGVIZ_EMBEDDING=openai:text-embedding-3-large` to start with cloud embeddings.
 
-## 🛠️ Technical Stack
+### Retrieval
 
-- **Streamlit**: Web interface and interactivity
-- **Sentence Transformers**: State-of-the-art embeddings
-- **ChromaDB**: Vector database for semantic search
-- **OpenAI**: GPT-4o-mini for generation
-- **Plotly**: Interactive 3D visualizations
-- **NetworkX**: Graph-based semantic network visualization
-- **scikit-learn & UMAP**: Dimensionality reduction
+- **Dense** — Chroma cosine similarity only.
+- **Hybrid** — dense + BM25, fused with Reciprocal Rank Fusion (`k=60`).
+- **Rerank** — FlashRank cross-encoder reorders the top candidates; failures fall back to the fused order with a visible note.
 
-## 🧪 Supported Models
+The sidebar controls the mode and rerank toggle. Stage 1 and Chat use the same settings.
 
-### Embedding Models
+## How to use
 
-| Model                         | Type  | Speed  | Best For                 |
-| ----------------------------- | ----- | ------ | ------------------------ |
-| all-MiniLM-L6-v2 (Fast)       | Local | ⚡⚡⚡ | General use, no API key  |
-| OpenAI text-embedding-3-small | Cloud | ⚡⚡   | Higher quality, uses API |
+1. **Index & retrieve** — paste text, upload a file, or load a sample; press **Build index**.
+2. **Query** — ask a question, choose top-k, and inspect the rank comparison and source chunks.
+3. **Visualize** — switch between the 3D map, semantic network, and 2D connections.
+4. **Augment** — edit the system prompt and inspect the exact assembled prompt.
+5. **Generate** — call GPT-6 Luna and review the answer, token usage, and raw call.
+6. **Chat** — ask follow-ups; each answer carries its sources and the rewritten standalone query.
 
-Default and other options can be changed in `src/config/settings.py`.
+Changing the embedding model, chunk settings, or source marks the index stale. Rebuild before retrieving or chatting.
 
-### LLM Model
+## Supported formats
 
-- **GPT-4.1-mini** (default): Fast, affordable, high-quality responses. Default model, temperature, and system prompt are configurable in `src/config/settings.py`.
-- **Pricing**: ~$0.0001-0.0015 per query (very affordable!)
+| Format | Extensions | Notes |
+|---|---|---|
+| PDF | `.pdf` | Page-aware citations |
+| Word | `.docx` | Paragraphs, tables, and sections |
+| Text | `.txt` | UTF-8, including BOM |
+| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tiff`, `.webp` | Indexed as descriptive placeholders; no vision analysis |
 
-## 📊 Observability & Educational Features
+Legacy `.doc` files are not supported; save them as `.docx` first.
 
-Similar to LangSmith, with enhanced educational visualizations:
-
-**RAG Pipeline Transparency:**
-
-- ✅ **Prompt Construction**: Exact system prompt and user message
-- ✅ **Context Injection**: How retrieved chunks are formatted
-- ✅ **Token Usage**: Detailed breakdown of input/output tokens
-- ✅ **Cost Tracking**: Estimated costs per generation
-- ✅ **Full Conversation**: Complete API request/response
-- ✅ **Similarity Scores**: Which chunks were most relevant
-
-**Enhanced Visualizations:**
-
-- ✅ **3D Scatter Plot**: Spatial distribution of embeddings
-- ✅ **2D Network Graph**: Semantic relationship networks with clustering
-- ✅ **2D Scatter with Connections**: Combined spatial and relational view
-- ✅ **Interactive Controls**: Adjust neighbors, similarity threshold, layouts
-- ✅ **Educational Tooltips**: Learn what each parameter does
-- ✅ **Hover Information**: See chunk content and similar neighbors
-
-## 📁 Project Structure
+## Project structure
 
 ```
-RAG Visualizer/
-├── app.py                              # Main application
-├── requirements.txt                    # Dependencies
-├── .env                               # API keys (create this)
-├── src/
-│   ├── config/
-│   │   └── settings.py               # Model options, samples
-│   ├── core/
-│   │   ├── models.py                 # Embedding models
-│   │   ├── text_processing.py       # Text chunking
-│   │   ├── vector_store.py           # ChromaDB operations
-│   │   ├── visualization.py          # 3D plotting
-│   │   ├── network_visualization.py  # Network graphs (NEW!)
-│   │   ├── llm.py                    # OpenAI integration
-│   │   └── session_state.py          # State management
-│   └── ui/
-│       ├── styles.py                 # CSS styling
-│       └── components/               # UI components
-│           ├── input_section.py
-│           ├── query_section.py
-│           ├── visualization_section.py
-│           ├── augmentation_section.py
-│           └── generation_section.py
-├── README.md                          # This file
-└── DEPLOYMENT_GUIDE.md               # Cloud deployment
+app.py                     # composition root and stage dispatch
+ragviz/
+  config.py                # paths, constants, samples, secrets
+  logging_config.py        # console + best-effort file logging
+  prompts.py               # system, RAG, condense prompts
+  models.py                # embedding + LLM registries and builders
+  runtime.py               # cached Streamlit resources
+  documents.py             # loaders, metadata, chunking
+  store.py                 # session-scoped Chroma dense store
+  retrieval.py             # BM25, RRF, FlashRank reranker
+  pipeline.py              # index, retrieve, prompt, generate
+  chat.py                  # history conversion and condensation
+  visuals.py               # reduction + scatter figures
+  network.py               # semantic neighbors + network graph
+  session.py               # state defaults and resets
+  ui.py                    # shared presentation helpers
+  views/
+    index.py               # stage 1
+    augment.py             # stage 2
+    generate.py            # stage 3
+    chat.py                # stage 4
+    about.py               # sidebar model card
+tests/                     # pytest suite
+.streamlit/config.toml     # Cobalt & Parchment theme
 ```
 
-## 💰 Cost Considerations
+## Streamlit Cloud deployment
 
-**GPT-4o-mini Pricing:**
+1. Push the repository to GitHub.
+2. Create a Streamlit Cloud app with `app.py` as the entry point.
+3. Add Secrets:
 
-- Input: $0.150 per 1M tokens
-- Output: $0.600 per 1M tokens
+```toml
+OPENAI_API_KEY = "sk-proj-..."
+RAGVIZ_EMBEDDING = "openai:text-embedding-3-large"
+```
 
-**Typical Query Cost:**
+4. Reboot the app.
 
-- Small (3 contexts, 500 tokens): ~$0.0001-0.0003
-- Medium (5 contexts, 1500 tokens): ~$0.0003-0.0008
-- Large (10 contexts, 3000 tokens): ~$0.0006-0.0015
+Notes:
 
-**Local Operations (Free):**
+- The Chroma index is **session-only**; each browser session gets its own collection and rebuilds on reload.
+- Setting `RAGVIZ_EMBEDDING` to the OpenAI model avoids loading torch on Cloud.
+- FlashRank downloads a ~4 MB ONNX model to `data/rerank_cache/` on first rerank; the cache is ephemeral.
+- Uploaded files are processed in memory and are not written to disk.
 
-- Retrieval: Local embeddings (sentence-transformers)
-- Augmentation: Client-side prompt construction
-
-## 🐳 Docker Deployment
-
-Quick start with Docker Compose:
+## Testing and linting
 
 ```bash
-# Build and run
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop
-docker-compose down
+uv run pytest
+uv run ruff check .
 ```
 
-Or build manually:
+The test suite covers document loading, chunking, embeddings, the Chroma store, BM25/RRF/reranking, prompt construction, generation usage extraction, chat condensation, visualization guards, session resets, and Streamlit smoke tests.
 
-```bash
-docker build -t rag-visualizer .
-docker run -p 8501:8501 --env-file .env rag-visualizer
-```
+## Limitations
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for cloud deployment options (Google Cloud Run, AWS, Azure).
+- The index lasts for the current browser session only.
+- No external web search fallback.
+- No vision-model image analysis.
+- No streaming responses.
+- Retrieval quality depends on document structure, chunking, and the embedding model.
+- Answers can be wrong; citations show the evidence to verify.
+- FlashRank reranking is local and optional; disabling it falls back to dense or fused ranking.
 
-## 💡 Tips for Best Results
+## Author
 
-**Chunk Size:**
+Developed by **Muhammad Cikal Merdeka** — Data Analyst / Data Scientist
 
-- Smaller (50-100) = more granular, specific queries
-- Larger (200-500) = more context, conceptual queries
+[Email](mailto:mcikalmerdeka@gmail.com) · [GitHub](https://github.com/mcikalmerdeka) · [LinkedIn](https://www.linkedin.com/in/mcikalmerdeka)
 
-**Visualization Mode:**
+## License
 
-- Start with **3D Scatter** for overall understanding
-- Use **Network Graph** to discover semantic clusters
-- Try **2D Scatter with Connections** for combined insights
-- Adjust **Semantic Neighbors** (5 is recommended for balanced view)
-- Lower **Similarity Threshold** (0.3-0.4) to see more connections
-
-**System Prompt:**
-
-- Customize for your use case (technical docs, customer support, research)
-- Include instructions for citation and fallback behavior
-
-**Token Management:**
-
-- Reduce retrieved chunks (n_results) to lower costs
-- Use smaller chunk sizes for efficiency
-- Monitor token usage in the Generation section
-
-**Model Selection:**
-
-- **all-MiniLM-L6-v2**: Local, fast, no API key; good for learning and offline use
-- **OpenAI text-embedding-3-small**: Cloud; use when you want higher-quality embeddings and have an API key
-
-## 🔧 Troubleshooting
-
-**"OPENAI_API_KEY not found"**
-
-- Ensure `.env` file exists in project root
-- Verify format: `OPENAI_API_KEY=sk-...`
-- Restart Streamlit after creating `.env`
-
-**High token usage**
-
-- Reduce number of retrieved chunks (n_results slider)
-- Use smaller chunk sizes
-- Shorten the system prompt
-
-**Model download fails**
-
-```bash
-export TRANSFORMERS_CACHE="./models"
-streamlit run app.py
-```
-
-**Port already in use**
-
-```bash
-streamlit run app.py --server.port 8502
-```
-
-## 🎨 Enhanced Visualizations
-
-The application includes three powerful visualization modes inspired by advanced embedding analysis techniques, designed to help users understand semantic relationships in their data:
-
-### Visualization Modes
-
-**1. 3D Scatter Plot**
-
-- Best for: Overall spatial understanding
-- Shows: Chunks as points in 3D space after dimensionality reduction
-- Use when: You want to see the big picture of how content is distributed
-
-**2. 2D Network Graph** 🌟
-
-- Best for: Discovering semantic clusters and relationships
-- Shows: Chunks as connected nodes with similarity-based edges
-- Use when: You want to find hidden relationships and content groupings
-- Features: Multiple layout algorithms (spring, circular, kamada-kawai)
-
-**3. 2D Scatter with Connections** 🌟
-
-- Best for: Understanding both position and relationships
-- Shows: 2D embedding space with similarity connections
-- Use when: You want to combine spatial distribution with semantic links
-
-### Interactive Controls
-
-All visualizations include educational controls:
-
-- **Semantic Neighbors** (2-10): How many similar chunks to connect
-- **Similarity Threshold** (0.0-1.0): Minimum similarity to show connections
-- **Graph Layout**: Different algorithms reveal different patterns
-- **Hover Information**: See chunk content and similar neighbors
-- **Color Coding**: 🟣 Regular | 🔴 Retrieved | 🟡 Query
-
-### Why These Visualizations?
-
-These features were inspired by advanced embedding analysis research but implemented with lightweight, production-ready models (sentence-transformers) to ensure:
-
-- ⚡ Fast performance (~50ms per query)
-- 💾 Low memory usage (~100MB)
-- 🎯 Optimized for educational purposes
-- 📚 Clear, interpretable results
-
-## 🔮 Future Enhancements
-
-- [ ] Support for other LLM providers (Anthropic, local models)
-- [ ] Conversation history
-- [ ] RAG evaluation metrics (faithfulness, relevance)
-- [ ] PDF and DOCX support
-- [ ] Streaming responses
-- [ ] Prompt template library
-- [ ] Advanced RAG techniques (HyDE, multi-query)
-- [ ] Export/import functionality
-
-## 🤝 Contributing
-
-Contributions welcome! Please:
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit changes (`git commit -m 'Add AmazingFeature'`)
-4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
-
-## 📝 License
-
-MIT License - see [LICENCE](LICENCE) file for details.
-
-## 🙏 Acknowledgments
-
-- [Sentence Transformers](https://www.sbert.net/) - Embedding models
-- [ChromaDB](https://www.trychroma.com/) - Vector database
-- [OpenAI](https://openai.com/) - LLM API
-- [Streamlit](https://streamlit.io/) - Web framework
-- [Plotly](https://plotly.com/) - Interactive visualizations
-- [NetworkX](https://networkx.org/) - Graph analysis and visualization
-- [scikit-learn](https://scikit-learn.org/) & [UMAP](https://umap-learn.readthedocs.io/) - Dimensionality reduction
-
----
-
-⭐ If you find this project helpful, please give it a star!
+MIT — see [LICENCE](LICENCE).

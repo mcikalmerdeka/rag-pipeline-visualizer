@@ -52,6 +52,7 @@ chroma_data/
 # Model cache
 .cache/
 models/
+data/rerank_cache/
 
 # Logs
 *.log
@@ -70,6 +71,10 @@ htmlcov/
 tmp/
 temp/
 *.tmp
+
+# Superpowers execution ledger
+.superpowers/
+docs/superpowers/
 
 # Additional files
 inspirations/
