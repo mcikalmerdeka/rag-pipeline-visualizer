@@ -2,7 +2,7 @@
 
 An interactive Streamlit app for learning and inspecting the complete RAG pipeline. It exposes four connected modes: **Index & retrieve**, **Augment**, **Generate**, and **Chat**.
 
-🚀 **Live demo:** [Streamlit Cloud](https://rag-pipeline-visualizer-3qng3jzjaatt7fyccnshzy.streamlit.app/)
+🚀 **Live demo:** [Streamlit Cloud](https://rag-pipeline-visualizer-ujyfguk32cje8k6hmf6xsy.streamlit.app/)
 
 ## Features
 
@@ -53,18 +53,18 @@ Open `http://localhost:8501`.
 
 ### Language model
 
-| Model | Provider | Model ID | Effort levels | Default |
-|---|---|---|---|---|
-| GPT-6 Luna | OpenAI | `gpt-6-luna` | None, Low, Medium, High | Low |
+| Model      | Provider | Model ID     | Effort levels           | Default |
+| ---------- | -------- | ------------ | ----------------------- | ------- |
+| GPT-6 Luna | OpenAI   | `gpt-6-luna` | None, Low, Medium, High | Low     |
 
 The app sends `reasoning_effort` and does not send `temperature`. Higher effort levels are slower and cost more.
 
 ### Embeddings
 
-| Key | Label | Provider | Model | Dimensions |
-|---|---|---|---|---|
-| `local:all-MiniLM-L6-v2` | MiniLM-L6 (local, fast) | local | `all-MiniLM-L6-v2` | 384 |
-| `openai:text-embedding-3-large` | OpenAI 3-large (cloud) | OpenAI | `text-embedding-3-large` | 3072 |
+| Key                             | Label                   | Provider | Model                    | Dimensions |
+| ------------------------------- | ----------------------- | -------- | ------------------------ | ---------- |
+| `local:all-MiniLM-L6-v2`        | MiniLM-L6 (local, fast) | local    | `all-MiniLM-L6-v2`       | 384        |
+| `openai:text-embedding-3-large` | OpenAI 3-large (cloud)  | OpenAI   | `text-embedding-3-large` | 3072       |
 
 Local MiniLM is the default and works without an API key. Set `RAGVIZ_EMBEDDING=openai:text-embedding-3-large` to start with cloud embeddings.
 
@@ -89,11 +89,11 @@ Changing the embedding model, chunk settings, or source marks the index stale. R
 
 ## Supported formats
 
-| Format | Extensions | Notes |
-|---|---|---|
-| PDF | `.pdf` | Page-aware citations |
-| Word | `.docx` | Paragraphs, tables, and sections |
-| Text | `.txt` | UTF-8, including BOM |
+| Format | Extensions                                                | Notes                                                   |
+| ------ | --------------------------------------------------------- | ------------------------------------------------------- |
+| PDF    | `.pdf`                                                    | Page-aware citations                                    |
+| Word   | `.docx`                                                   | Paragraphs, tables, and sections                        |
+| Text   | `.txt`                                                    | UTF-8, including BOM                                    |
 | Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tiff`, `.webp` | Indexed as descriptive placeholders; no vision analysis |
 
 Legacy `.doc` files are not supported; save them as `.docx` first.
