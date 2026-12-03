@@ -3,14 +3,11 @@ sentence-transformers
 chromadb
 plotly
 numpy
-pandas
 scikit-learn
 umap-learn
-torch
 openai
 python-dotenv
 networkx
-langchain
 langchain-openai
 langchain-core
 langchain-text-splitters

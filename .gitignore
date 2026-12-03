@@ -74,3 +74,8 @@ temp/
 # Additional files
 inspirations/
 other/
+
+# AXIOM
+.agents/
+.env.axiom
+opencode.json
